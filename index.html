@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kühlschrank-Koch</title>
+<meta name="description" content="Schreib auf, was im Kühlschrank liegt. Die KI macht ein Rezept daraus.">
+<meta name="theme-color" content="#0E0C0A">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><ellipse cx='50' cy='52' rx='44' ry='40' fill='%23F7F1E8'/><circle cx='50' cy='50' r='19' fill='%23F5B700'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+  :root {
+    --bg: #0E0C0A; --bg2: #15120E; --card: #1B1713; --line: #2C261F;
+    --text: #F7F1E8; --muted: #A69A8B; --dim: #6F665B;
+    --yolk: #F5B700; --yolk2: #FFD25C; --tomato: #FF5A36; --herb: #8CCB8F;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--text); background: var(--bg); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+    background: radial-gradient(900px 520px at 50% -80px, rgba(245,183,0,.16), transparent 70%); }
+
+  /* Kopf */
+  header { max-width: 1120px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: center; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; font-size: 17px; }
+  .logo i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--yolk) 0 38%, var(--text) 40% 100%); display: inline-block; }
+  .spacer { flex: 1; }
+  .tag { font-size: 12px; font-weight: 600; border-radius: 99px; padding: 4px 11px; background: rgba(245,183,0,.14); color: var(--yolk2); border: 1px solid rgba(245,183,0,.35); }
+
+  /* Bühne */
+  .hero { text-align: center; padding: 40px 24px 10px; max-width: 1180px; margin: 0 auto; }
+  .egg { position: relative; width: 190px; height: 160px; margin: 0 auto 34px; animation: float 6s ease-in-out infinite; }
+  .egg .white { position: absolute; inset: 0; background: #F7F1E8; border-radius: 58% 42% 55% 45% / 52% 60% 40% 48%; box-shadow: 0 30px 80px rgba(245,183,0,.18); }
+  .egg .yolk { position: absolute; width: 74px; height: 74px; left: 58px; top: 40px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 32%, #FFE28A 0 12%, var(--yolk) 38%, #E19A00 100%);
+    box-shadow: 0 0 60px 12px rgba(245,183,0,.45); }
+  @keyframes float { 50% { transform: translateY(-10px) rotate(-2deg); } }
+  h1 { font-size: clamp(52px, 10vw, 128px); line-height: .98; letter-spacing: -.045em; font-weight: 800; margin: 0; }
+  h1 span { background: linear-gradient(90deg, var(--yolk2), var(--yolk) 45%, var(--tomato)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--muted); font-size: clamp(18px, 2.2vw, 24px); margin: 22px auto 0; max-width: 640px; letter-spacing: -.01em; }
+
+  /* Eingabe */
+  .ask { max-width: 760px; margin: 46px auto 0; padding: 0 24px; }
+  .field { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 8px; transition: border-color .2s, box-shadow .2s; }
+  .field:focus-within { border-color: rgba(245,183,0,.7); box-shadow: 0 0 0 6px rgba(245,183,0,.12); }
+  textarea { width: 100%; min-height: 96px; resize: none; border: 0; background: transparent; color: var(--text); font-family: inherit; font-size: 22px; font-weight: 500; line-height: 1.45; padding: 16px 18px 6px; outline: none; }
+  textarea::placeholder { color: var(--dim); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 4px 8px 8px 18px; }
+  .hint { font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  button.go { font: inherit; font-size: 17px; font-weight: 700; color: #1A1206; background: var(--yolk); border: 0; border-radius: 99px; padding: 14px 24px; cursor: pointer; transition: transform .15s, box-shadow .2s, filter .2s; box-shadow: 0 10px 30px rgba(245,183,0,.25); }
+  button.go:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 14px 40px rgba(245,183,0,.35); }
+  button.go:disabled { opacity: .6; cursor: wait; transform: none; }
+  .samples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 0; }
+  .chip { font: inherit; font-size: 14px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; cursor: pointer; transition: color .15s, border-color .15s; }
+  .chip:hover { color: var(--text); border-color: var(--muted); }
+
+  .flow { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 26px 0 0; flex-wrap: wrap; }
+  .step { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+  .step b { width: 9px; height: 9px; border-radius: 50%; background: var(--line); transition: background .3s, box-shadow .3s; }
+  .step.run { color: var(--yolk2); } .step.run b { background: var(--yolk); box-shadow: 0 0 12px var(--yolk); animation: pulse 1s ease-in-out infinite; }
+  .step.done { color: var(--muted); } .step.done b { background: var(--herb); }
+  .flow .line { width: 28px; height: 1px; background: var(--line); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .error { max-width: 760px; margin: 16px auto 0; font-size: 15px; color: #FFB4A3; background: rgba(255,90,54,.1); border: 1px solid rgba(255,90,54,.3); border-radius: 14px; padding: 12px 16px; display: none; }
+
+  /* Rezept */
+  .plate { max-width: 1060px; margin: 60px auto 0; padding: 0 24px; }
+  .plate[hidden] { display: none; }
+  .card { background: linear-gradient(180deg, #1F1A15, var(--card)); border: 1px solid var(--line); border-radius: 32px; padding: clamp(24px, 4vw, 52px); }
+  .loading { text-align: center; color: var(--muted); font-size: 20px; padding: 30px 0; }
+  .loading .pan { width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 16px; border: 3px solid var(--line); border-top-color: var(--yolk); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .rezept { animation: up .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes up { from { opacity: 0; transform: translateY(18px); } }
+  .eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--yolk); margin: 0 0 12px; }
+  .rezept h2 { font-size: clamp(34px, 5vw, 60px); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; margin: 0 0 18px; }
+  .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 34px; }
+  .pill { font-size: 14px; font-weight: 600; color: var(--text); background: rgba(247,241,232,.07); border-radius: 99px; padding: 6px 14px; }
+  .cols { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.4fr); gap: 44px; }
+  .rezept h3 { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  .zutaten { list-style: none; margin: 0 0 26px; padding: 0; }
+  .zutaten li { font-size: 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .vorrat { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vorrat span { font-size: 14px; color: var(--herb); border: 1px solid rgba(140,203,143,.35); border-radius: 99px; padding: 4px 11px; }
+  .schritte { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+  .schritte li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 14px; font-size: 18px; margin-bottom: 18px; }
+  .schritte li::before { content: counter(s); width: 34px; height: 34px; border-radius: 50%; background: rgba(245,183,0,.14); color: var(--yolk2); font-weight: 700; font-size: 15px; display: grid; place-items: center; margin-top: -2px; }
+  .tipp { margin-top: 30px; font-size: 17px; color: var(--text); border-left: 3px solid var(--yolk); padding: 4px 0 4px 16px; }
+  .saved { margin-top: 22px; font-size: 14px; color: var(--herb); }
+
+  /* Kochbuch */
+  .buch { max-width: 1060px; margin: 90px auto 0; padding: 0 24px; }
+  .buch-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .buch-head h2 { margin: 0; font-size: clamp(30px, 4vw, 44px); letter-spacing: -.03em; font-weight: 800; }
+  .liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .eintrag { text-align: left; font: inherit; color: inherit; background: var(--bg2); border: 1px solid var(--line); border-radius: 20px; padding: 20px; cursor: pointer; transition: border-color .2s, transform .2s; }
+  .eintrag:hover { border-color: var(--muted); transform: translateY(-2px); }
+  .eintrag .nr { font-size: 13px; font-weight: 700; color: var(--dim); }
+  .eintrag b { display: block; font-size: 18px; line-height: 1.25; margin: 8px 0 8px; letter-spacing: -.01em; }
+  .eintrag small { color: var(--muted); display: block; font-size: 13px; }
+  .eintrag.neu { border-color: rgba(245,183,0,.6); box-shadow: 0 0 0 4px rgba(245,183,0,.1); }
+  .eintrag.neu .nr { color: var(--yolk); }
+  .empty { color: var(--dim); }
+
+  footer { max-width: 1060px; margin: 0 auto; padding: 80px 24px 40px; font-size: 13px; color: var(--dim); text-align: center; }
+  @media (max-width: 760px) {
+    .cols { grid-template-columns: 1fr; gap: 10px; }
+    textarea { font-size: 19px; }
+    .row { flex-wrap: wrap; } .row .spacer { display: none; }
+    button.go { width: 100%; }
+    .flow .line { width: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i> Kühlschrank-Koch</div>
+  <div class="spacer"></div>
+  <span class="tag" id="demoTag" hidden>Demo-Modus</span>
+</header>
+
+<section class="hero">
+  <div class="egg" aria-hidden="true"><div class="white"></div><div class="yolk"></div></div>
+  <h1>Was ist <span>noch da?</span></h1>
+  <p class="lead">Schreib auf, was im Kühlschrank liegt. Die KI macht ein Rezept daraus. Nur mit dem, was du hast.</p>
+</section>
+
+<section class="ask">
+  <div class="field">
+    <textarea id="zutaten" maxlength="400" rows="2" placeholder="3 Eier, Spinat, ein Rest Feta …" aria-label="Deine Zutaten"></textarea>
+    <div class="row">
+      <span class="hint" id="timer"></span>
+      <div class="spacer"></div>
+      <button class="go" id="go">Rezept vorschlagen</button>
+    </div>
+  </div>
+  <div class="samples" id="samples"></div>
+  <div class="flow" aria-label="Ablauf">
+    <span class="step" id="s1"><b></b>Seite</span><span class="line"></span>
+    <span class="step" id="s2"><b></b>n8n</span><span class="line"></span>
+    <span class="step" id="s3"><b></b>KI kocht</span><span class="line"></span>
+    <span class="step" id="s4"><b></b>Supabase speichert</span>
+  </div>
+  <div class="error" id="error"></div>
+</section>
+
+<section class="plate" id="rezeptCard" hidden>
+  <div class="card" id="rezept"></div>
+</section>
+
+<section class="buch">
+  <div class="buch-head">
+    <h2>Mein Kochbuch</h2>
+    <span class="hint" id="buchInfo">gespeichert in der Datenbank</span>
+  </div>
+  <div class="liste" id="liste"><p class="empty">Noch keine Rezepte gespeichert.</p></div>
+</section>
+
+<footer>Ein Übungsprojekt aus der Weiterbildung zum KI-Manager. Die Zutaten gehen über n8n an OpenAI, gespeicherte Rezepte sind für alle sichtbar: bitte nur Zutaten eingeben, keine persönlichen Daten. Rezepte sind KI-Vorschläge, auf Allergien und Garzeiten bitte selbst achten.</footer>
+
+<script>
+// ---- Verbindungen ----
+// n8n: Production-URL. Steht hier ein Platzhalter, läuft der Demo-Modus.
+const WEBHOOK_URL  = "https://ki-automatisierung.startplatz-ai-hub.de/webhook/kuehlschrank-koch";   // POST { zutaten } → { answer: Rezept }
+// Supabase-Projekt „Kühlschrank-Koch“: nur lesen, mit dem öffentlichen Schlüssel. Erlaubt durch eine Regel (Policy) auf der Tabelle rezepte.
+const SUPABASE_URL = "https://tzdvqfvyspzikqhvolnu.supabase.co";
+const SUPABASE_KEY = "sb_publishable_FbMOPwvq3WdwydT-g6IPZA_Soqw2f4q"; // öffentlicher Schlüssel, darf nur lesen
+const DEMO = WEBHOOK_URL.startsWith("HIER_") || new URLSearchParams(location.search).has("demo");
+
+// Beispiele. "demo" ist das feste Rezept für den Demo-Modus (Plan B ohne Netz).
+const SAMPLES = [
+  { label: "Eier, Spinat, Feta", text: "3 Eier, Spinat, halbe Zwiebel, Feta", keys: ["ei", "spinat", "feta", "zwiebel"],
+    demo: { name: "Spinat-Feta-Omelett", dauer_minuten: 15, portionen: 1,
+      zutaten: ["3 Eier", "2 Handvoll Spinat", "1/2 Zwiebel", "50 g Feta"],
+      aus_dem_vorrat: ["Öl", "Salz", "Pfeffer"],
+      schritte: ["Zwiebel fein würfeln und in etwas Öl glasig anbraten.", "Spinat dazugeben und zusammenfallen lassen.", "Eier verquirlen, salzen, pfeffern und über das Gemüse gießen.", "Feta darüberbröseln, Deckel drauf und bei kleiner Hitze 5 Minuten stocken lassen."],
+      tipp: "Mit einer Scheibe Brot wird ein Abendessen daraus." } },
+  { label: "Nudeln, Tomaten, Knoblauch", text: "Nudeln, 4 Tomaten, Knoblauch, Parmesan", keys: ["nudel", "tomate", "knoblauch", "parmesan", "pasta"],
+    demo: { name: "Schnelle Tomaten-Knoblauch-Pasta", dauer_minuten: 20, portionen: 2,
+      zutaten: ["200 g Nudeln", "4 Tomaten", "2 Zehen Knoblauch", "Parmesan nach Geschmack"],
+      aus_dem_vorrat: ["Olivenöl", "Salz", "Pfeffer", "Zucker"],
+      schritte: ["Nudeln in Salzwasser bissfest kochen.", "Knoblauch in Scheiben schneiden und in Öl kurz anbraten.", "Tomaten würfeln, dazugeben und 8 Minuten köcheln, mit Salz, Pfeffer und einer Prise Zucker abschmecken.", "Nudeln untermischen und mit Parmesan servieren."],
+      tipp: "Ein Schluck Nudelwasser macht die Soße cremiger." } },
+  { label: "Reis, Paprika, Eier", text: "Reis von gestern, 1 Paprika, 2 Eier, Frühlingszwiebeln", keys: ["reis", "paprika", "ei", "frühlingszwiebel"],
+    demo: { name: "Gebratener Reis mit Paprika und Ei", dauer_minuten: 15, portionen: 2,
+      zutaten: ["2 Tassen Reis von gestern", "1 Paprika", "2 Eier", "2 Frühlingszwiebeln"],
+      aus_dem_vorrat: ["Öl", "Salz", "Pfeffer"],
+      schritte: ["Paprika und Frühlingszwiebeln klein schneiden.", "Paprika in einer heißen Pfanne mit Öl 3 Minuten braten.", "Reis dazugeben und knusprig braten.", "Eier in die Pfanne schlagen, verrühren, alles mischen und abschmecken."],
+      tipp: "Reis vom Vortag klebt weniger als frischer, genau richtig dafür." } },
+  { label: "Kartoffeln, Quark", text: "Kartoffeln, Quark, Schnittlauch", keys: ["kartoffel", "quark", "schnittlauch"],
+    demo: { name: "Pellkartoffeln mit Kräuterquark", dauer_minuten: 25, portionen: 2,
+      zutaten: ["600 g Kartoffeln", "250 g Quark", "1 Bund Schnittlauch"],
+      aus_dem_vorrat: ["Salz", "Pfeffer", "Öl"],
+      schritte: ["Kartoffeln waschen und in Salzwasser etwa 20 Minuten kochen.", "Schnittlauch in feine Röllchen schneiden.", "Quark mit einem Schuss Öl glatt rühren, Schnittlauch unterheben, salzen und pfeffern.", "Kartoffeln abgießen und mit dem Quark servieren."],
+      tipp: "Ein Klassiker, der fast nichts kostet." } }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const datum = d => d ? new Date(d).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) + ", " + new Date(d).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
+
+let buch = [];      // alle angezeigten Rezepte
+let demoId = 0;
+
+if (DEMO) $("demoTag").hidden = false;
+
+SAMPLES.forEach(s => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = s.label;
+  b.onclick = () => { $("zutaten").value = s.text; $("zutaten").focus(); };
+  $("samples").appendChild(b);
+});
+
+function setStep(n, state) { const el = $("s" + n); el.classList.remove("run", "done"); if (state) el.classList.add(state); }
+function resetSteps() { [1, 2, 3, 4].forEach(n => setStep(n, null)); }
+function showError(msg) { $("error").textContent = msg; $("error").style.display = msg ? "block" : "none"; }
+
+// Die KI-Antwort kann als Objekt oder als JSON-Text kommen. Beides wird hier zu einem Rezept-Objekt.
+function toRezept(a) {
+  if (a == null) return null;
+  if (typeof a === "string") { try { a = JSON.parse(a); } catch { return null; } }
+  if (a.answer !== undefined) return toRezept(a.answer);
+  if (a.output !== undefined && !a.name) return toRezept(a.output);
+  return a.name ? a : null;
+}
+
+function showPlate(html) { $("rezeptCard").hidden = false; $("rezept").innerHTML = html; }
+
+function renderRezept(r, info) {
+  const list = arr => (arr || []).map(x => `<li>${esc(x)}</li>`).join("");
+  showPlate(`<div class="rezept">
+    <p class="eyebrow">Dein Rezept</p>
+    <h2>${esc(r.name)}</h2>
+    <div class="meta">
+      ${r.dauer_minuten ? `<span class="pill">${esc(r.dauer_minuten)} Minuten</span>` : ""}
+      ${r.portionen ? `<span class="pill">${esc(r.portionen)} ${r.portionen == 1 ? "Portion" : "Portionen"}</span>` : ""}
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Du brauchst</h3><ul class="zutaten">${list(r.zutaten)}</ul>
+        ${(r.aus_dem_vorrat || []).length ? `<h3>Aus dem Vorrat</h3><div class="vorrat">${r.aus_dem_vorrat.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+      </div>
+      <div><h3>So geht's</h3><ol class="schritte">${list(r.schritte)}</ol></div>
+    </div>
+    ${r.tipp ? `<div class="tipp">${esc(r.tipp)}</div>` : ""}
+    ${info ? `<div class="saved">${info}</div>` : ""}
+  </div>`);
+}
+
+function renderBuch(neuId) {
+  if (!buch.length) { $("liste").innerHTML = `<p class="empty">Noch keine Rezepte gespeichert.</p>`; return; }
+  $("liste").innerHTML = buch.map((e, i) => {
+    const r = toRezept(e.rezept) || { name: "Rezept" };
+    return `<button class="eintrag ${e.id === neuId ? "neu" : ""}" data-i="${i}" type="button">
+      <span class="nr">${e.id === neuId ? "Neu" : "#" + esc(e.id > 1000 ? e.id - 1000 : e.id)}</span>
+      <b>${esc(r.name)}</b><small>${esc(e.zutaten)}</small><small>${esc(datum(e.created_at))}${r.dauer_minuten ? " · " + esc(r.dauer_minuten) + " Min." : ""}</small></button>`;
+  }).join("");
+  document.querySelectorAll(".eintrag").forEach(b => b.onclick = () => {
+    const e = buch[b.dataset.i]; const r = toRezept(e.rezept);
+    if (r) { renderRezept(r, "Aus deinem Kochbuch."); $("rezeptCard").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+  $("buchInfo").textContent = buch.length + (buch.length === 1 ? " Rezept" : " Rezepte") + (DEMO ? " · Demo, nur in diesem Browser" : " · gespeichert in der Datenbank");
+}
+
+// Lesen: direkt aus Supabase mit dem öffentlichen Schlüssel
+async function ladeBuch(neuId) {
+  if (DEMO) { renderBuch(neuId); return; }
+  if (SUPABASE_URL.startsWith("HIER_") || SUPABASE_KEY.startsWith("HIER_")) { $("buchInfo").textContent = "Datenbank noch nicht verbunden"; return; }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rezepte?select=id,created_at,zutaten,rezept&order=id.desc&limit=12`,
+      { headers: { apikey: SUPABASE_KEY } });
+    if (!res.ok) throw new Error(res.status);
+    const rows = await res.json();
+    if (Array.isArray(rows) && rows.length) { buch = rows; renderBuch(neuId ?? null); }
+    return rows;
+  } catch (e) {
+    $("buchInfo").textContent = "Kochbuch konnte nicht geladen werden (" + e.message + ")";
+  }
+}
+
+// Schreiben: über n8n (dort liegt der geheime Schlüssel)
+async function frageKI(text) {
+  if (DEMO) {
+    const t = text.toLowerCase();
+    const best = SAMPLES.map(s => ({ s, hits: s.keys.filter(k => t.includes(k)).length })).sort((a, b) => b.hits - a.hits)[0];
+    await new Promise(r => setTimeout(r, 1400));
+    return best.hits ? best.s.demo : SAMPLES[0].demo;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90000);
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ zutaten: text }), signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error("n8n meldet Fehler " + res.status + ". In n8n unter Executions nachsehen.");
+    const r = toRezept(await res.json());
+    if (!r) throw new Error("Die Antwort enthielt kein Rezept.");
+    return r;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("Keine Antwort nach 90 Sekunden.");
+    if (e instanceof TypeError) throw new Error("Keine Verbindung zu n8n. Ist der Workflow veröffentlicht?");
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
+$("go").onclick = async () => {
+  const text = $("zutaten").value.trim();
+  showError("");
+  if (text.length < 3) { showError("Schreib zuerst ein paar Zutaten auf oder wähl ein Beispiel."); return; }
+  $("go").disabled = true; resetSteps();
+  const t0 = performance.now();
+  const tick = setInterval(() => $("timer").textContent = ((performance.now() - t0) / 1000).toFixed(1) + " s", 100);
+  setStep(1, "done"); setStep(2, "done"); setStep(3, "run");
+  showPlate(`<div class="loading"><div class="pan"></div>Die KI schaut in deinen Kühlschrank …</div>`);
+  $("rezeptCard").scrollIntoView({ behavior: "smooth", block: "center" });
+  try {
+    const r = await frageKI(text);
+    const sek = ((performance.now() - t0) / 1000).toFixed(1);
+    setStep(3, "done"); setStep(4, "run");
+    renderRezept(r);
+    if (DEMO) {
+      const eintrag = { id: ++demoId + 1003, created_at: new Date().toISOString(), zutaten: text, rezept: r };
+      buch.unshift(eintrag); renderBuch(eintrag.id);
+      setStep(4, "done");
+      $("rezept").querySelector(".rezept").insertAdjacentHTML("beforeend", `<div class="saved">Im Demo-Modus nur in diesem Browser gemerkt.</div>`);
+    } else {
+      // n8n speichert nach der Antwort. Kurz warten, dann die Liste neu aus der Datenbank laden.
+      const vorher = buch.length ? buch[0].id : 0;
+      let rows;
+      for (const ms of [1200, 2500, 5000]) {
+        await new Promise(res => setTimeout(res, ms));
+        rows = await ladeBuch();
+        if (rows && rows.length && rows[0].id > vorher) break;
+      }
+      const ok = rows && rows.length && rows[0].id > vorher;
+      if (ok) renderBuch(rows[0].id);
+      setStep(4, ok ? "done" : null);
+      $("rezept").querySelector(".rezept").insertAdjacentHTML("beforeend",
+        `<div class="saved">${ok ? "Gespeichert in deinem Kochbuch, Rezept #" + esc(rows[0].id) + "." : "Rezept ist da, die Datenbank hat sich noch nicht gemeldet."}</div>`);
+    }
+    $("timer").textContent = "Fertig in " + sek + " s";
+  } catch (e) {
+    resetSteps(); showError(e.message);
+    $("rezeptCard").hidden = true;
+    $("timer").textContent = "";
+  } finally {
+    clearInterval(tick);
+    $("go").disabled = false;
+  }
+};
+
+// Strg+Enter schickt ab
+$("zutaten").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("go").click(); });
+
+// Beim Öffnen: gespeicherte Rezepte zeigen
+if (DEMO) {
+  buch = SAMPLES.slice(1, 4).map((s, i) => ({ id: i + 1, created_at: new Date(Date.now() - (i + 1) * 86400000).toISOString(), zutaten: s.text, rezept: s.demo }));
+  renderBuch();
+  // ?demo&vorschau zeigt gleich ein fertiges Rezept (für Screenshots)
+  if (new URLSearchParams(location.search).has("vorschau")) {
+    $("demoTag").hidden = true;
+    $("zutaten").value = SAMPLES[0].text;
+    [1, 2, 3, 4].forEach(n => setStep(n, "done"));
+    renderRezept(SAMPLES[0].demo, "Gespeichert in deinem Kochbuch, Rezept #4.");
+    $("timer").textContent = "Fertig in 6.8 s";
+  }
+} else {
+  ladeBuch();
+}
+</script>
+</body>
+</html>
